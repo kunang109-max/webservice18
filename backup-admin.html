@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bronto Backup Admin</title>
+<style>
+body{font-family:Arial,Tahoma,sans-serif;background:#f6f7fb;color:#202124;margin:0;padding:16px}.wrap{max-width:900px;margin:auto}.card{background:#fff;border:1px solid #ddd;border-radius:14px;padding:18px;margin:12px 0;box-shadow:0 1px 3px #0001}h1{color:#004caa}input,textarea{width:100%;box-sizing:border-box;padding:12px;border:1px solid #ccc;border-radius:10px;margin:6px 0 12px;font:inherit}button{border:0;border-radius:999px;background:#075fcc;color:#fff;font-weight:700;padding:11px 18px;margin:4px;cursor:pointer}.danger{background:#d93025}.ghost{background:#fff;color:#075fcc;border:1px solid #075fcc}pre{white-space:pre-wrap;background:#111;color:#0f0;padding:12px;border-radius:10px;max-height:360px;overflow:auto}.row{display:flex;gap:8px;flex-wrap:wrap}.small{font-size:13px;color:#666}</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>BRONTO STATION Backup Admin</h1>
+  <div class="card">
+    <label>Backend API Base</label>
+    <input id="baseUrl" value="https://webservice4-xzxr.onrender.com/api/v1">
+    <label>Backup Admin Token</label>
+    <input id="token" placeholder="ใส่ BACKUP_ADMIN_TOKEN">
+    <div class="row">
+      <button onclick="status()">เช็กสถานะ</button>
+      <button onclick="createBackup()">Create Backup</button>
+      <button onclick="listBackups()">List Backups</button>
+      <button onclick="downloadExport()">Download Export JSON</button>
+    </div>
+    <p class="small">ควรตั้ง BACKUP_ADMIN_TOKEN ใน Render Environment แล้วเก็บเป็นความลับ</p>
+  </div>
+
+  <div class="card">
+    <h3>Import / Restore จากไฟล์ JSON</h3>
+    <input type="file" id="file" accept=".json,application/json">
+    <button class="danger" onclick="importBackup()">Import Backup เข้า Backend</button>
+  </div>
+
+  <div class="card">
+    <h3>Restore จากชื่อไฟล์ใน Backup List</h3>
+    <input id="restoreName" placeholder="เช่น bronto-backup-20260627-120000-auto.json">
+    <button class="danger" onclick="restoreBackup()">Restore ไฟล์นี้</button>
+  </div>
+
+  <div class="card">
+    <h3>Output</h3>
+    <pre id="out">พร้อมใช้งาน</pre>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function headers(){ return {'content-type':'application/json','x-backup-token':$('token').value.trim()}; }
+function api(path){ return $('baseUrl').value.replace(/\/$/,'') + path; }
+function show(x){ $('out').textContent = typeof x === 'string' ? x : JSON.stringify(x,null,2); }
+async function request(path, opt={}){
+  const res = await fetch(api(path), {headers:headers(), ...opt});
+  const txt = await res.text();
+  let data; try{ data=JSON.parse(txt); }catch{ data=txt; }
+  if(!res.ok) throw new Error(typeof data==='string'?data:(data.error||res.statusText));
+  return data;
+}
+async function status(){ try{ show(await request('/backup/status')); }catch(e){ show('ERROR: '+e.message); } }
+async function createBackup(){ try{ show(await request('/backup/create',{method:'POST',body:JSON.stringify({reason:'manual-admin'})})); }catch(e){ show('ERROR: '+e.message); } }
+async function listBackups(){ try{ show(await request('/backup/list')); }catch(e){ show('ERROR: '+e.message); } }
+async function downloadExport(){
+  const url = api('/backup/export?download=1&token=' + encodeURIComponent($('token').value.trim()));
+  window.open(url,'_blank');
+}
+async function importBackup(){
+  const f = $('file').files[0]; if(!f) return show('กรุณาเลือกไฟล์ backup .json');
+  if(!confirm('Import จะเขียนทับข้อมูลใน Backend ปัจจุบัน โดยระบบจะสร้าง before-import backup ก่อน ยืนยันไหม?')) return;
+  const json = JSON.parse(await f.text());
+  try{ show(await request('/backup/import',{method:'POST',body:JSON.stringify(json)})); }catch(e){ show('ERROR: '+e.message); }
+}
+async function restoreBackup(){
+  const name = $('restoreName').value.trim(); if(!name) return show('กรุณาใส่ชื่อไฟล์ backup');
+  if(!confirm('Restore จะเขียนทับข้อมูลปัจจุบัน โดยระบบจะสร้าง before-restore backup ก่อน ยืนยันไหม?')) return;
+  try{ show(await request('/backup/restore/'+encodeURIComponent(name),{method:'POST',body:'{}'})); }catch(e){ show('ERROR: '+e.message); }
+}
+</script>
+</body>
+</html>

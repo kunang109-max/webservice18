@@ -1,0 +1,12 @@
+{
+  "name": "bronto-backend-render-root-v33-coupon-split-payment",
+  "version": "33.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

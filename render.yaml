@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: bronto-line-backend
+    runtime: node
+    buildCommand: echo no build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 20.18.1
